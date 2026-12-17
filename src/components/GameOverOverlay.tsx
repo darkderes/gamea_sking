@@ -13,6 +13,10 @@ export function GameOverOverlay() {
   const coins = useGameStore((s) => s.coins);
   const topSpeedKmh = useGameStore((s) => s.topSpeedKmh);
   const startGame = useGameStore((s) => s.startGame);
+  const mode = useGameStore((s) => s.mode);
+  const dailyBest = useGameStore((s) => s.dailyBest);
+  const wallet = useGameStore((s) => s.wallet);
+  const rewards = useGameStore((s) => s.lastRewards);
   const returnToMenu = useGameStore((s) => s.returnToMenu);
 
   if (phase !== 'gameover') return null;
@@ -21,6 +25,7 @@ export function GameOverOverlay() {
     soundEngine.resume();
     startGame();
   };
+
 
   return (
     <div className="overlay-backdrop">
@@ -36,8 +41,22 @@ export function GameOverOverlay() {
         </h2>
 
         <div className="record-pill">
-          Mejor marca: {bestScore.toLocaleString()} pts
+          {mode === 'daily'
+            ? `📅 Mejor del día: ${dailyBest.toLocaleString()} pts`
+            : `Mejor marca: ${bestScore.toLocaleString()} pts`}
         </div>
+
+        {rewards && (
+          <div className="rewards-box">
+            <div>💎 +{rewards.crystals} cristales (total {wallet.toLocaleString()})</div>
+            {rewards.missions.map((m) => (
+              <div key={m.id}>✅ Misión: {m.label} (+{m.reward})</div>
+            ))}
+            {rewards.achievements.map((a) => (
+              <div key={a.id}>🏅 Logro: {a.label} (+{a.reward})</div>
+            ))}
+          </div>
+        )}
 
         <div className="summary-grid">
           <div className="summary-box">

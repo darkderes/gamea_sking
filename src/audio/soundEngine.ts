@@ -12,6 +12,7 @@ class AlpineSoundEngine {
   private windGain: GainNode | null = null;
   private windFilter: BiquadFilterNode | null = null;
   private muted = false;
+  private volume = 0.7;
   private initialized = false;
 
   init(): void {
@@ -27,7 +28,7 @@ class AlpineSoundEngine {
       this.ctx = ctx;
 
       const master = ctx.createGain();
-      master.gain.value = this.muted ? 0 : 0.42;
+      master.gain.value = this.muted ? 0 : 0.6 * this.volume;
       master.connect(ctx.destination);
       this.masterGain = master;
 
@@ -103,11 +104,16 @@ class AlpineSoundEngine {
     }
   }
 
+  setVolume(volume: number): void {
+    this.volume = Math.max(0, Math.min(1, volume));
+    this.setMuted(this.muted);
+  }
+
   setMuted(muted: boolean): void {
     this.muted = muted;
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(
-        muted ? 0 : 0.42,
+        muted ? 0 : 0.6 * this.volume,
         this.ctx.currentTime,
         0.04
       );

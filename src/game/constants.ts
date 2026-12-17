@@ -61,6 +61,17 @@ export const TRICK_BASE_POINTS = 300;
 export const HOP_BASE_POINTS = 60;
 export const TURBO_SMASH_POINTS = 120;
 export const MAX_COMBO = 10;
+/** Bonus every N consecutive gates passed without a miss */
+export const GATE_STREAK_INTERVAL = 5;
+export const GATE_STREAK_POINTS = 250;
+/** Extra trick value for each trick already chained in the same jump */
+export const TRICK_CHAIN_BONUS = 0.5;
+
+/** Input forgiveness: jump presses are remembered briefly */
+export const JUMP_BUFFER_TIME = 0.12;
+
+/** Seconds of 3-2-1 countdown on start / resume */
+export const COUNTDOWN_SECONDS = 3;
 
 export interface ObstacleSpec {
   halfWidth: number;
@@ -106,6 +117,13 @@ export const ZONES: ZoneInfo[] = [
     minDistance: 1700,
     densityMultiplier: 1.6,
     gateHalfWidth: 2.75,
+  },
+  {
+    index: 4,
+    name: 'Cima Helada',
+    minDistance: 2600,
+    densityMultiplier: 1.8,
+    gateHalfWidth: 2.6,
   },
 ];
 

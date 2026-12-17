@@ -3,7 +3,9 @@ import { soundEngine } from './audio/soundEngine';
 import { GameOverOverlay } from './components/GameOverOverlay';
 import { HudOverlay } from './components/HudOverlay';
 import { MenuOverlay } from './components/MenuOverlay';
+import { CountdownOverlay } from './components/CountdownOverlay';
 import { PauseOverlay } from './components/PauseOverlay';
+import { TouchControls } from './components/TouchControls';
 import { SkiScene } from './scene/SkiScene';
 import { useGameStore } from './store/useGameStore';
 
@@ -28,6 +30,9 @@ export default function App() {
       }
 
       if (e.code === 'Enter' || e.code === 'Space') {
+        // Let focused buttons / sliders handle their own activation
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === 'BUTTON' || tag === 'INPUT') return;
         if (store.phase === 'menu' || store.phase === 'gameover') {
           e.preventDefault();
           soundEngine.resume();
@@ -42,8 +47,20 @@ export default function App() {
       }
     };
 
+    // Auto-pause when the tab/window loses focus
+    const autoPause = () => useGameStore.getState().pauseGame();
+    const handleVisibility = () => {
+      if (document.hidden) autoPause();
+    };
+
     window.addEventListener('keydown', handleGlobalKeys);
-    return () => window.removeEventListener('keydown', handleGlobalKeys);
+    window.addEventListener('blur', autoPause);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('keydown', handleGlobalKeys);
+      window.removeEventListener('blur', autoPause);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
   return (
@@ -51,6 +68,8 @@ export default function App() {
       <SkiScene />
       <HudOverlay />
       <MenuOverlay />
+      <CountdownOverlay />
+      <TouchControls />
       <PauseOverlay />
       <GameOverOverlay />
     </main>

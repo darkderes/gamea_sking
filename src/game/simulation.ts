@@ -6,7 +6,11 @@ import {
   COIN_BASE_POINTS,
   DESPAWN_BEHIND_Z,
   GATE_BASE_POINTS,
+  GATE_STREAK_INTERVAL,
+  GATE_STREAK_POINTS,
   GRAVITY,
+  JUMP_BUFFER_TIME,
+  TRICK_CHAIN_BONUS,
   HOP_BASE_POINTS,
   HOP_VELOCITY,
   LANDING_BOOST_BONUS,
@@ -55,6 +59,18 @@ import type {
   SlalomGateEntity,
 } from './types';
 
+function compactInPlace<T>(arr: T[], keep: (item: T) => boolean): void {
+  let w = 0;
+  for (let r = 0; r < arr.length; r++) {
+    const item = arr[r];
+    if (keep(item)) {
+      if (w !== r) arr[w] = item;
+      w++;
+    }
+  }
+  arr.length = w;
+}
+
 export class SkiSimulation {
   skier: SkierState;
   obstacles: ObstacleEntity[] = [];
@@ -73,6 +89,9 @@ export class SkiSimulation {
   coinsCollected = 0;
   tricksLanded = 0;
   topSpeedKmh = 0;
+  gateStreak = 0;
+  bestGateStreak = 0;
+  hopsCleared = 0;
   currentZoneIndex = 0;
   crashed = false;
   cameraShake = 0;
@@ -108,6 +127,7 @@ export class SkiSimulation {
       invulnerableTimer: 0,
       landingBoostTimer: 0,
       stumbleTimer: 0,
+      jumpBufferTimer: 0,
     };
   }
 
@@ -131,6 +151,9 @@ export class SkiSimulation {
     this.coinsCollected = 0;
     this.tricksLanded = 0;
     this.topSpeedKmh = speedToKmh(BASE_SPEED);
+    this.gateStreak = 0;
+    this.bestGateStreak = 0;
+    this.hopsCleared = 0;
     this.currentZoneIndex = 0;
     this.crashed = false;
     this.cameraShake = 0;
@@ -172,6 +195,8 @@ export class SkiSimulation {
       coins: this.coinsCollected,
       tricksLanded: this.tricksLanded,
       topSpeedKmh: this.topSpeedKmh,
+      bestGateStreak: this.bestGateStreak,
+      hopsCleared: this.hopsCleared,
       zoneName: getZoneForDistance(this.distance).name,
       hasShield: this.skier.hasShield,
       activePowerUps: { ...this.activePowerUps },
@@ -206,6 +231,9 @@ export class SkiSimulation {
     }
     if (this.skier.stumbleTimer > 0) {
       this.skier.stumbleTimer = Math.max(0, this.skier.stumbleTimer - dt);
+    }
+    if (this.skier.jumpBufferTimer > 0) {
+      this.skier.jumpBufferTimer = Math.max(0, this.skier.jumpBufferTimer - dt);
     }
 
     const worldTimeScale = this.activePowerUps.slowmo > 0 ? SLOWMO_TIME_SCALE : 1;
@@ -306,10 +334,8 @@ export class SkiSimulation {
       const inX = Math.abs(this.skier.x - ramp.x) <= ramp.halfWidth + 0.25;
       const inZ = this.zInRange(ramp.z - halfLen, ramp.z + halfLen);
       if (inX && inZ) {
-        // Progress from entry (back of ramp at ramp.z - halfLen) to lip (ramp.z + halfLen)
-        // Wait: entities move from negative Z toward 0 and positive Z!
-        // So the skier first enters the ramp's POSITIVE-Z front edge (ramp.z + halfLen)
-        // and exits its NEGATIVE-Z lip (ramp.z - halfLen)!
+        // Entities travel toward +Z, so the skier (at z = 0) meets the ramp's
+        // far edge (ramp.z + halfLen) first and leaves from its lip (ramp.z - halfLen).
         const progress = Math.max(
           0,
           Math.min(1, (ramp.z + halfLen - 0) / ramp.length)
@@ -337,7 +363,11 @@ export class SkiSimulation {
 
     // 6. Jump & air trick input
     if (input.jumpPressed) {
+      this.skier.jumpBufferTimer = JUMP_BUFFER_TIME;
+    }
+    if (this.skier.jumpBufferTimer > 0) {
       if (!this.skier.isAirborne && this.skier.y <= groundHeight + 0.08) {
+        this.skier.jumpBufferTimer = 0;
         this.skier.vy = HOP_VELOCITY;
         this.skier.isAirborne = true;
         this.skier.tricksThisJump = 0;
@@ -349,6 +379,7 @@ export class SkiSimulation {
         this.skier.y >= MIN_TRICK_ALTITUDE &&
         this.skier.trickType === null
       ) {
+        this.skier.jumpBufferTimer = 0;
         const trick = input.up || input.down ? 'backflip' : 'spin360';
         this.skier.trickType = trick;
         this.skier.trickProgress = 0;
@@ -365,11 +396,12 @@ export class SkiSimulation {
         this.skier.trickProgress += dt / TRICK_DURATION;
         if (this.skier.trickProgress >= 1) {
           const completed = this.skier.trickType;
+          const chain = 1 + this.skier.tricksThisJump * TRICK_CHAIN_BONUS;
           this.skier.trickType = null;
           this.skier.trickProgress = 0;
           this.skier.tricksThisJump += 1;
           this.tricksLanded += 1;
-          const pts = TRICK_BASE_POINTS * this.combo;
+          const pts = Math.round(TRICK_BASE_POINTS * this.combo * chain);
           this.score += pts;
           events.push({ type: 'trick_complete', trick: completed, points: pts });
         }
@@ -420,8 +452,16 @@ export class SkiSimulation {
           const pts = GATE_BASE_POINTS * this.combo;
           this.score += pts;
           events.push({ type: 'gate_pass', combo: this.combo, points: pts });
+          this.gateStreak += 1;
+          if (this.gateStreak > this.bestGateStreak) this.bestGateStreak = this.gateStreak;
+          if (this.gateStreak % GATE_STREAK_INTERVAL === 0) {
+            const bonus = GATE_STREAK_POINTS * this.combo;
+            this.score += bonus;
+            events.push({ type: 'gate_streak', streak: this.gateStreak, points: bonus });
+          }
         } else {
           gate.status = 'missed';
+          this.gateStreak = 0;
           if (this.combo > 1) {
             this.combo = 1;
             events.push({ type: 'gate_miss' });
@@ -434,6 +474,9 @@ export class SkiSimulation {
     const magnetActive = this.activePowerUps.magnet > 0;
     for (const coin of this.coins) {
       if (coin.collected) continue;
+      // Only coins near the skier can be collected (or pulled by the magnet)
+      if (!magnetActive && coin.z < -3) continue;
+      if (magnetActive && coin.z < -MAGNET_PULL_RADIUS - 2) continue;
       const dx = this.skier.x - coin.x;
       const dy = this.skier.y + 0.85 - coin.y;
       const dzCoin = 0 - coin.z;
@@ -441,7 +484,7 @@ export class SkiSimulation {
 
       if (magnetActive && distSq < MAGNET_PULL_RADIUS * MAGNET_PULL_RADIUS && distSq > 0.01) {
         const dist = Math.sqrt(distSq);
-        const step = Math.min(dist, MAGNET_PULL_SPEED * dt);
+        const step = Math.min(dist, MAGNET_PULL_SPEED * worldDt);
         coin.x += (dx / dist) * step;
         coin.y += (dy / dist) * step;
         coin.z += (dzCoin / dist) * step;
@@ -461,7 +504,7 @@ export class SkiSimulation {
 
     // 10. Power-up collection
     for (const p of this.powerUps) {
-      if (p.collected) continue;
+      if (p.collected || p.z < -3) continue;
       const dx = this.skier.x - p.x;
       const dy = this.skier.y + 0.9 - p.y;
       const dzP = 0 - p.z;
@@ -487,6 +530,7 @@ export class SkiSimulation {
       if (obs.jumpable && this.skier.y >= obs.height - 0.15) {
         if (!obs.hopped) {
           obs.hopped = true;
+          this.hopsCleared += 1;
           const pts = HOP_BASE_POINTS * this.combo;
           this.score += pts;
           events.push({ type: 'obstacle_hop', points: pts });
@@ -533,12 +577,13 @@ export class SkiSimulation {
     }
 
     // 12. Despawn passed entities & spawn new chunks ahead
-    this.obstacles = this.obstacles.filter((o) => o.z < DESPAWN_BEHIND_Z && !o.smashed);
-    this.borderTrees = this.borderTrees.filter((t) => t.z < DESPAWN_BEHIND_Z + 12);
-    this.gates = this.gates.filter((g) => g.z < DESPAWN_BEHIND_Z);
-    this.ramps = this.ramps.filter((r) => r.z < DESPAWN_BEHIND_Z);
-    this.coins = this.coins.filter((c) => c.z < DESPAWN_BEHIND_Z && !c.collected);
-    this.powerUps = this.powerUps.filter((p) => p.z < DESPAWN_BEHIND_Z && !p.collected);
+    // In-place compaction avoids allocating six new arrays every frame
+    compactInPlace(this.obstacles, (o) => o.z < DESPAWN_BEHIND_Z && !o.smashed);
+    compactInPlace(this.borderTrees, (t) => t.z < DESPAWN_BEHIND_Z + 12);
+    compactInPlace(this.gates, (g) => g.z < DESPAWN_BEHIND_Z);
+    compactInPlace(this.ramps, (r) => r.z < DESPAWN_BEHIND_Z);
+    compactInPlace(this.coins, (c) => c.z < DESPAWN_BEHIND_Z && !c.collected);
+    compactInPlace(this.powerUps, (p) => p.z < DESPAWN_BEHIND_Z && !p.collected);
 
     if (autoSpawn) {
       this.ensureChunksAhead();

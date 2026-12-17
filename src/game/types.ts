@@ -109,6 +109,8 @@ export interface SkierState {
   invulnerableTimer: number;
   landingBoostTimer: number;
   stumbleTimer: number;
+  /** Remaining time a recent jump press is still honoured */
+  jumpBufferTimer: number;
 }
 
 export interface ZoneInfo {
@@ -122,6 +124,7 @@ export interface ZoneInfo {
 export type GameEvent =
   | { type: 'gate_pass'; combo: number; points: number }
   | { type: 'gate_miss' }
+  | { type: 'gate_streak'; streak: number; points: number }
   | { type: 'coin'; points: number }
   | { type: 'jump'; fromRamp: boolean }
   | { type: 'trick_start'; trick: TrickKind }
@@ -145,6 +148,8 @@ export interface HudSnapshot {
   coins: number;
   tricksLanded: number;
   topSpeedKmh: number;
+  bestGateStreak: number;
+  hopsCleared: number;
   zoneName: string;
   hasShield: boolean;
   activePowerUps: ActivePowerUps;

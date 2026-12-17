@@ -1,13 +1,16 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { getSkin } from '../game/meta';
 import type { SkiSimulation } from '../game/simulation';
+import { useGameStore } from '../store/useGameStore';
 
 interface SkierMeshProps {
   simRef: React.MutableRefObject<SkiSimulation>;
 }
 
 export function SkierMesh({ simRef }: SkierMeshProps) {
+  const skin = getSkin(useGameStore((s) => s.selectedSkin));
   const rootRef = useRef<THREE.Group>(null);
   const trickPivotRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
@@ -108,12 +111,12 @@ export function SkierMesh({ simRef }: SkierMeshProps) {
             <group key={i} position={[xPos, 0, 0]}>
               <mesh castShadow receiveShadow>
                 <boxGeometry args={[0.14, 0.05, 1.95]} />
-                <meshStandardMaterial color="#0ea5e9" flatShading roughness={0.35} />
+                <meshStandardMaterial color={skin.skis} flatShading roughness={0.35} />
               </mesh>
               {/* Curved front tip */}
               <mesh position={[0, 0.06, -1.04]} rotation={[0.48, 0, 0]} castShadow>
                 <boxGeometry args={[0.13, 0.045, 0.26]} />
-                <meshStandardMaterial color="#f97316" flatShading roughness={0.35} />
+                <meshStandardMaterial color={skin.accent} flatShading roughness={0.35} />
               </mesh>
               {/* Ski boot */}
               <mesh position={[0, 0.14, 0.05]} castShadow>
@@ -139,7 +142,7 @@ export function SkierMesh({ simRef }: SkierMeshProps) {
           {/* Torso (Alpine Red Jacket with crisp white chevron stripe) */}
           <mesh position={[0, 0.88, -0.02]} castShadow>
             <boxGeometry args={[0.56, 0.66, 0.34]} />
-            <meshStandardMaterial color="#e63946" flatShading roughness={0.55} />
+            <meshStandardMaterial color={skin.jacket} flatShading roughness={0.55} />
           </mesh>
           <mesh position={[0, 0.9, -0.02]}>
             <boxGeometry args={[0.58, 0.14, 0.36]} />
@@ -157,7 +160,7 @@ export function SkierMesh({ simRef }: SkierMeshProps) {
             <group key={side} position={[side * 0.38, 0.96, -0.02]}>
               <mesh rotation={[0.45, 0, side * -0.25]} castShadow>
                 <boxGeometry args={[0.16, 0.48, 0.16]} />
-                <meshStandardMaterial color="#e63946" flatShading roughness={0.55} />
+                <meshStandardMaterial color={skin.jacket} flatShading roughness={0.55} />
               </mesh>
               {/* Ski pole trailing aerodynamically */}
               <mesh

@@ -1,4 +1,5 @@
 import { useGameStore } from '../store/useGameStore';
+import { SettingsPanel } from './SettingsPanel';
 
 export function PauseOverlay() {
   const phase = useGameStore((s) => s.phase);
@@ -19,11 +20,13 @@ export function PauseOverlay() {
           Toma aire en la montaña y vuelve a la pista cuando estés listo.
         </p>
 
+        <SettingsPanel />
+
         <div className="btn-row">
           <button type="button" className="primary-btn" onClick={resumeGame}>
             ▶ Reanudar
           </button>
-          <button type="button" className="secondary-btn" onClick={startGame}>
+          <button type="button" className="secondary-btn" onClick={() => startGame()}>
             ↻ Reiniciar
           </button>
           <button type="button" className="secondary-btn" onClick={returnToMenu}>

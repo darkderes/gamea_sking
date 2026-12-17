@@ -1,0 +1,12 @@
+{
+  "name": "Alpine Carver 3D",
+  "short_name": "Alpine Carver",
+  "description": "Esquí slalom infinito en 3D",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a182b",
+  "theme_color": "#0a182b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

@@ -1,9 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
 import { soundEngine } from '../audio/soundEngine';
 import { SLOPE_ANGLE_RAD } from '../game/constants';
+import { getDailySeed } from '../game/meta';
 import { SkiSimulation } from '../game/simulation';
+import { gamepadStartPressed, pollGamepad, resetTouchInput, touchInput } from '../input/inputBus';
 import type { GameEvent, InputState } from '../game/types';
 import { useGameStore } from '../store/useGameStore';
 import { SkierMesh } from './SkierMesh';
@@ -18,13 +21,24 @@ const POWERUP_LABELS = {
   turbo: 'TURBO IMPARABLE',
 } as const;
 
-function GameWorldController() {
+function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
   const phase = useGameStore((s) => s.phase);
   const runId = useGameStore((s) => s.runId);
   const muted = useGameStore((s) => s.muted);
+  const volume = useGameStore((s) => s.volume);
 
   const simRef = useRef<SkiSimulation>(new SkiSimulation());
   const hudTimerRef = useRef(0);
+  const countdownRef = useRef(0);
+  const prevStartRef = useRef(false);
+  const mergedInputRef = useRef<InputState>({
+    left: false,
+    right: false,
+    up: false,
+    down: false,
+    jumpHeld: false,
+    jumpPressed: false,
+  });
   const inputRef = useRef<InputState>({
     left: false,
     right: false,
@@ -43,12 +57,20 @@ function GameWorldController() {
     soundEngine.setMuted(muted);
   }, [muted]);
 
+  useEffect(() => {
+    soundEngine.setVolume(volume);
+  }, [volume]);
+
   // Reset simulation whenever a new run starts
   useEffect(() => {
     if (runId > 0) {
-      simRef.current.reset(undefined, true);
+      const daily = useGameStore.getState().mode === 'daily';
+      // Daily mode: same slope for everybody on the same day
+      simRef.current.reset(daily ? getDailySeed() : undefined, true);
       hudTimerRef.current = 0;
+      countdownRef.current = 0;
       inputRef.current.jumpPressed = false;
+      resetTouchInput();
       soundEngine.resume();
     }
   }, [runId]);
@@ -104,6 +126,10 @@ function GameWorldController() {
         case 'gate_pass':
           soundEngine.playGatePass(ev.combo);
           store.pushToast(`SLALOM x${ev.combo}! +${ev.points}`, 'green');
+          break;
+        case 'gate_streak':
+          soundEngine.playTrickComplete();
+          store.pushToast(`RACHA x${ev.streak}! +${ev.points}`, 'gold');
           break;
         case 'gate_miss':
           soundEngine.playGateMiss();
@@ -167,6 +193,18 @@ function GameWorldController() {
     const sim = simRef.current;
     const t = state.clock.elapsedTime;
 
+    // Gamepad Start button: play / pause / resume
+    const startDown = gamepadStartPressed();
+    if (startDown && !prevStartRef.current) {
+      const store = useGameStore.getState();
+      if (store.phase === 'menu' || store.phase === 'gameover') {
+        soundEngine.resume();
+        store.startGame();
+      } else if (store.phase === 'playing') store.pauseGame();
+      else if (store.phase === 'paused') store.resumeGame();
+    }
+    prevStartRef.current = startDown;
+
     if (phase === 'menu') {
       // Gentle scenic alpine glide in background
       sim.distance += 14 * dt;
@@ -187,35 +225,68 @@ function GameWorldController() {
     }
 
     if (phase === 'paused' || phase === 'gameover') {
+      countdownRef.current = 0;
       soundEngine.updateAmbience(false, 0, 0, 0, false);
       return;
     }
 
-    // Active gameplay step
-    const events = sim.step(dt, inputRef.current);
-    inputRef.current.jumpPressed = false;
-
-    if (events.length > 0) {
-      dispatchEvents(events);
-      if (!sim.crashed) {
-        useGameStore.getState().syncHud(sim.getHudSnapshot());
+    // 3-2-1 countdown: world is frozen while it runs
+    const store = useGameStore.getState();
+    let counting = false;
+    if (store.countdown > 0) {
+      counting = true;
+      if (countdownRef.current <= 0) countdownRef.current = store.countdown;
+      countdownRef.current -= dt;
+      if (countdownRef.current <= 0) {
+        countdownRef.current = 0;
+        store.setCountdown(0);
+      } else {
+        store.setCountdown(Math.ceil(countdownRef.current));
       }
+      inputRef.current.jumpPressed = false;
+      touchInput.jumpPressed = false;
+      soundEngine.updateAmbience(false, 0, 0, 0, false);
     }
 
-    // Update snow/wind procedural ambience
-    soundEngine.updateAmbience(
-      !sim.crashed,
-      sim.skier.forwardSpeed,
-      Math.abs(sim.skier.carveAngle),
-      sim.skier.brakeFactor,
-      sim.skier.isAirborne
-    );
+    if (!counting) {
+      // Merge keyboard + on-screen touch controls + gamepad
+      const kb = inputRef.current;
+      const pad = pollGamepad();
+      const merged = mergedInputRef.current;
+      merged.left = kb.left || touchInput.left || pad.left;
+      merged.right = kb.right || touchInput.right || pad.right;
+      merged.up = kb.up || touchInput.up || pad.up;
+      merged.down = kb.down || touchInput.down || pad.down;
+      merged.jumpHeld = kb.jumpHeld || touchInput.jumpHeld || pad.jumpHeld;
+      merged.jumpPressed = kb.jumpPressed || touchInput.jumpPressed || pad.jumpPressed;
+      kb.jumpPressed = false;
+      touchInput.jumpPressed = false;
 
-    // Throttled HUD updates (~15 Hz)
-    hudTimerRef.current += dt;
-    if (hudTimerRef.current >= 0.065 && !sim.crashed) {
-      hudTimerRef.current = 0;
-      useGameStore.getState().syncHud(sim.getHudSnapshot());
+      // Active gameplay step
+      const events = sim.step(dt, merged);
+
+      if (events.length > 0) {
+        dispatchEvents(events);
+        if (!sim.crashed) {
+          useGameStore.getState().syncHud(sim.getHudSnapshot());
+        }
+      }
+
+      // Update snow/wind procedural ambience
+      soundEngine.updateAmbience(
+        !sim.crashed,
+        sim.skier.forwardSpeed,
+        Math.abs(sim.skier.carveAngle),
+        sim.skier.brakeFactor,
+        sim.skier.isAirborne
+      );
+
+      // Throttled HUD updates (~15 Hz)
+      hudTimerRef.current += dt;
+      if (hudTimerRef.current >= 0.065 && !sim.crashed) {
+        hudTimerRef.current = 0;
+        useGameStore.getState().syncHud(sim.getHudSnapshot());
+      }
     }
 
     // Dynamic chase camera with carving bank, speed FOV & impact shake
@@ -225,7 +296,7 @@ function GameWorldController() {
     persp.fov += (targetFov - persp.fov) * Math.min(1, dt * 5);
     persp.updateProjectionMatrix();
 
-    const shakeAmp = sim.cameraShake * 0.38;
+    const shakeAmp = store.reduceFx ? 0 : sim.cameraShake * 0.38;
     const shakeX = shakeAmp > 0 ? (Math.random() - 0.5) * shakeAmp : 0;
     const shakeY = shakeAmp > 0 ? (Math.random() - 0.5) * shakeAmp : 0;
 
@@ -259,7 +330,7 @@ function GameWorldController() {
         position={[32, 46, 22]}
         intensity={1.95}
         color="#fff6e0"
-        castShadow
+        castShadow={!lowQuality}
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-near={5}
@@ -283,15 +354,21 @@ function GameWorldController() {
 }
 
 export function SkiScene() {
+  // Adaptive quality: drop resolution & shadows when FPS stays low
+  const [lowQuality, setLowQuality] = useState(false);
   return (
     <div className="canvas-layer">
       <Canvas
         shadows
-        dpr={[1, 2]}
+        dpr={lowQuality ? 1 : [1, 2]}
         camera={{ fov: 60, near: 0.2, far: 350, position: [0, 6, 11] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
-        <GameWorldController />
+        <PerformanceMonitor
+          onDecline={() => setLowQuality(true)}
+          onIncline={() => setLowQuality(false)}
+        />
+        <GameWorldController lowQuality={lowQuality} />
       </Canvas>
     </div>
   );

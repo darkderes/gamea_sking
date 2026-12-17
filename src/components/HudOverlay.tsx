@@ -1,6 +1,16 @@
 import { POWERUP_DURATIONS } from '../game/constants';
 import { useGameStore } from '../store/useGameStore';
 
+/** Staged first-run tutorial; veterans get a short reminder. */
+function tutorialHint(distance: number, tutorialDone: boolean): string {
+  if (tutorialDone) {
+    return '← → Girar · ↑ Agacharse · ↓ Frenar · Espacio Saltar / Truco en el aire';
+  }
+  if (distance < 90) return '1/3 · Gira con ← → (o A D) y pasa por las puertas rojas y azules para subir el combo';
+  if (distance < 180) return '2/3 · ↑ te agacha y acelera · ↓ frena · recoge los cristales';
+  return '3/3 · Espacio salta troncos y rocas bajas · en una rampa, pulsa Espacio otra vez para un truco';
+}
+
 export function HudOverlay() {
   const phase = useGameStore((s) => s.phase);
   const score = useGameStore((s) => s.score);
@@ -16,6 +26,8 @@ export function HudOverlay() {
   const muted = useGameStore((s) => s.muted);
   const toggleMute = useGameStore((s) => s.toggleMute);
   const pauseGame = useGameStore((s) => s.pauseGame);
+  const tutorialDone = useGameStore((s) => s.tutorialDone);
+  const mode = useGameStore((s) => s.mode);
 
   if (phase !== 'playing' && phase !== 'paused') return null;
 
@@ -50,7 +62,9 @@ export function HudOverlay() {
         <div className="glass-panel hud-stats">
           <div className="hud-score-row">
             <span className="hud-label">Puntos</span>
-            <span className="hud-label">Récord {bestScore.toLocaleString()}</span>
+            <span className="hud-label">
+              {mode === 'daily' ? '📅 Diario · ' : ''}Récord {Math.max(bestScore, score).toLocaleString()}
+            </span>
           </div>
           <div className="hud-score-value">{score.toLocaleString()}</div>
 
@@ -152,9 +166,9 @@ export function HudOverlay() {
       {/* Subtle bottom control hint during initial 250m */}
       <div
         className="hud-bottom-hint"
-        style={{ opacity: distance < 220 ? 0.92 : 0 }}
+        style={{ opacity: distance < 300 ? 0.92 : 0 }}
       >
-        ← → / A D Girar · ↑ W Acelerar · ↓ S Frenar · Espacio Saltar / Truco en aire
+        {tutorialHint(distance, tutorialDone)}
       </div>
     </div>
   );
