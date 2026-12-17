@@ -95,13 +95,68 @@ class AlpineSoundEngine {
     }
   }
 
+  private configureAudioSession(): void {
+    if (typeof navigator === 'undefined') return;
+    try {
+      const nav = navigator as Navigator & { audioSession?: { type: string } };
+      if (nav.audioSession && nav.audioSession.type !== 'playback') {
+        nav.audioSession.type = 'playback';
+      }
+    } catch {
+      // audioSession not supported
+    }
+  }
+
+  private unlockMobileAudio(ctx: AudioContext): void {
+    try {
+      const unlockBuf = ctx.createBuffer(1, 1, 22050);
+      const unlockSrc = ctx.createBufferSource();
+      unlockSrc.buffer = unlockBuf;
+      unlockSrc.connect(ctx.destination);
+      unlockSrc.start(0);
+    } catch {
+      // Ignore unlock buffer errors
+    }
+  }
+
   resume(): void {
+    this.configureAudioSession();
     if (!this.initialized) {
       this.init();
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+    if (this.ctx && (this.ctx.state as string) !== 'running') {
+      this.unlockMobileAudio(this.ctx);
+      void this.ctx.resume().catch(() => {});
     }
+  }
+
+  installAutoUnlock(): () => void {
+    if (typeof window === 'undefined') return () => {};
+    const unlock = () => {
+      if (!this.initialized || (this.ctx && (this.ctx.state as string) !== 'running')) {
+        this.resume();
+      }
+    };
+    const onVisibility = () => {
+      if (!document.hidden) unlock();
+    };
+    const events: (keyof WindowEventMap)[] = [
+      'pointerdown',
+      'touchstart',
+      'touchend',
+      'click',
+      'keydown',
+    ];
+    for (const ev of events) {
+      window.addEventListener(ev, unlock, { capture: true, passive: true });
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      for (const ev of events) {
+        window.removeEventListener(ev, unlock, { capture: true });
+      }
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }
 
   setVolume(volume: number): void {
@@ -160,7 +215,9 @@ class AlpineSoundEngine {
     volume: number,
     delay = 0
   ): void {
-    if (!this.ctx || !this.masterGain || this.muted) return;
+    if (!this.ctx || !this.masterGain || this.muted || (this.ctx.state as string) !== 'running') {
+      return;
+    }
     const now = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();

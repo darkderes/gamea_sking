@@ -53,10 +53,12 @@ export default function App() {
       if (document.hidden) autoPause();
     };
 
+    const uninstallAudioUnlock = soundEngine.installAutoUnlock();
     window.addEventListener('keydown', handleGlobalKeys);
     window.addEventListener('blur', autoPause);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      uninstallAudioUnlock();
       window.removeEventListener('keydown', handleGlobalKeys);
       window.removeEventListener('blur', autoPause);
       document.removeEventListener('visibilitychange', handleVisibility);
