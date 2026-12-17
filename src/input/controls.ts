@@ -59,15 +59,26 @@ export function computeGyroSteer({
 
 function getScreenOrientationAngle(): number {
   if (typeof window === 'undefined') return 0;
+  let angle = 0;
   const screenAngle = window.screen?.orientation?.angle;
   if (typeof screenAngle === 'number') {
-    return screenAngle;
+    angle = screenAngle;
+  } else {
+    const legacyOrientation = (window as unknown as { orientation?: number }).orientation;
+    if (typeof legacyOrientation === 'number') {
+      angle = legacyOrientation;
+    } else {
+      angle = window.innerWidth > window.innerHeight ? 90 : 0;
+    }
   }
-  const legacyOrientation = (window as unknown as { orientation?: number }).orientation;
-  if (typeof legacyOrientation === 'number') {
-    return legacyOrientation;
+  // When CSS forces a 90deg landscape rotation on portrait touch screens, treat 0deg as 90deg
+  if (
+    angle === 0 &&
+    window.matchMedia?.('(orientation: portrait) and (pointer: coarse)').matches
+  ) {
+    return 90;
   }
-  return window.innerWidth > window.innerHeight ? 90 : 0;
+  return angle;
 }
 
 /**
