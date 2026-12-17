@@ -10,6 +10,7 @@ import {
   type MissionDef,
 } from '../game/meta';
 import type { ActivePowerUps, GamePhase, HudSnapshot } from '../game/types';
+import { gyroController, type GyroStatus } from '../input/controls';
 
 export type ToastTone = 'gold' | 'cyan' | 'green' | 'red';
 export type GameMode = 'normal' | 'daily';
@@ -45,6 +46,8 @@ const ACHIEVEMENTS_KEY = 'alpine_carver_achievements_v1';
 const MISSIONS_KEY = 'alpine_carver_missions_v1';
 const DAILY_BEST_KEY = 'alpine_carver_daily_best_v1';
 const TUTORIAL_KEY = 'alpine_carver_tutorial_v1';
+const GYRO_ENABLED_KEY = 'alpine_carver_gyro_enabled_v1';
+const GYRO_SENS_KEY = 'alpine_carver_gyro_sens_v1';
 
 const MAX_TOP_SCORES = 10;
 
@@ -139,6 +142,9 @@ interface GameStoreState {
   muted: boolean;
   volume: number;
   reduceFx: boolean;
+  gyroEnabled: boolean;
+  gyroStatus: GyroStatus;
+  gyroSensitivity: number;
   toasts: HudToast[];
 
   /* Persistent meta-progression */
@@ -161,6 +167,9 @@ interface GameStoreState {
   toggleMute: () => void;
   setVolume: (volume: number) => void;
   toggleReduceFx: () => void;
+  setGyroEnabled: (enabled: boolean) => void;
+  setGyroStatus: (status: GyroStatus) => void;
+  setGyroSensitivity: (sensitivity: number) => void;
   buySkin: (id: string) => boolean;
   selectSkin: (id: string) => void;
   pushToast: (text: string, tone?: ToastTone) => void;
@@ -194,6 +203,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   muted: readStoredBool(MUTED_KEY, false),
   volume: Math.min(1, readStoredNumber(VOLUME_KEY, 0.7)),
   reduceFx: readStoredBool(REDUCE_FX_KEY, false),
+  gyroEnabled: readStoredBool(GYRO_ENABLED_KEY, gyroController.isTouchDevice()),
+  gyroStatus: gyroController.isSupported() ? 'idle' : 'unsupported',
+  gyroSensitivity: Math.max(0.6, Math.min(1.8, readStoredNumber(GYRO_SENS_KEY, 1.0))),
   toasts: [],
 
   wallet: readStoredNumber(WALLET_KEY, 0),
@@ -378,6 +390,26 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const nextMuted = !get().muted;
     writeStorage(MUTED_KEY, String(nextMuted));
     set({ muted: nextMuted });
+  },
+
+  setGyroEnabled: (enabled) => {
+    writeStorage(GYRO_ENABLED_KEY, String(enabled));
+    if (!enabled) {
+      gyroController.disable();
+    }
+    set((state) => ({
+      gyroEnabled: enabled,
+      gyroStatus: !enabled && state.gyroStatus === 'active' ? 'idle' : state.gyroStatus,
+    }));
+  },
+
+  setGyroStatus: (status) => set({ gyroStatus: status }),
+
+  setGyroSensitivity: (sensitivity) => {
+    const clamped = Math.max(0.6, Math.min(1.8, sensitivity));
+    writeStorage(GYRO_SENS_KEY, String(clamped));
+    gyroController.setSensitivity(clamped);
+    set({ gyroSensitivity: clamped });
   },
 
   setVolume: (volume) => {

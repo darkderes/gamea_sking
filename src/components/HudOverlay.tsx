@@ -1,8 +1,28 @@
 import { POWERUP_DURATIONS } from '../game/constants';
+import { gyroController } from '../input/controls';
 import { useGameStore } from '../store/useGameStore';
 
 /** Staged first-run tutorial; veterans get a short reminder. */
-function tutorialHint(distance: number, tutorialDone: boolean): string {
+function tutorialHint(
+  distance: number,
+  tutorialDone: boolean,
+  isTouch: boolean,
+  gyroActive: boolean
+): string {
+  if (isTouch) {
+    if (tutorialDone) {
+      return gyroActive
+        ? 'Inclina el iPhone para girar · SALTO para saltar o hacer trucos'
+        : '◀ ▶ Girar · ▲ Acelerar · ▼ Frenar · SALTO para saltar/trucos';
+    }
+    if (distance < 90) {
+      return gyroActive
+        ? '1/3 · Inclina el teléfono para pasar las puertas rojas y azules'
+        : '1/3 · Usa ◀ ▶ para pasar las puertas rojas y azules y subir el combo';
+    }
+    if (distance < 180) return '2/3 · ▲ acelera · ▼ frena · recoge cristales y power-ups';
+    return '3/3 · Pulsa SALTO en rampas y otra vez en el aire para hacer 360°';
+  }
   if (tutorialDone) {
     return '← → Girar · ↑ Agacharse · ↓ Frenar · Espacio Saltar / Truco en el aire';
   }
@@ -28,8 +48,13 @@ export function HudOverlay() {
   const pauseGame = useGameStore((s) => s.pauseGame);
   const tutorialDone = useGameStore((s) => s.tutorialDone);
   const mode = useGameStore((s) => s.mode);
+  const gyroEnabled = useGameStore((s) => s.gyroEnabled);
+  const gyroStatus = useGameStore((s) => s.gyroStatus);
 
   if (phase !== 'playing' && phase !== 'paused') return null;
+
+  const isTouch = gyroController.isTouchDevice();
+  const gyroActive = gyroEnabled && gyroStatus === 'active';
 
   const powerUpEntries = [
     {
@@ -168,7 +193,7 @@ export function HudOverlay() {
         className="hud-bottom-hint"
         style={{ opacity: distance < 300 ? 0.92 : 0 }}
       >
-        {tutorialHint(distance, tutorialDone)}
+        {tutorialHint(distance, tutorialDone, isTouch, gyroActive)}
       </div>
     </div>
   );

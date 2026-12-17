@@ -20,6 +20,8 @@ export interface InputState {
   jumpHeld: boolean;
   /** True only on the frame the jump/trick key was pressed */
   jumpPressed: boolean;
+  /** Optional continuous steering axis in [-1, 1] (used by gyroscope / touch analog) */
+  steerAxis?: number;
 }
 
 export interface ObstacleEntity {

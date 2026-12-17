@@ -290,12 +290,22 @@ export class SkiSimulation {
       events.push({ type: 'zone_change', zoneName: zone.name });
     }
 
-    // 3. Lateral carving physics
-    const steerDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    // 3. Lateral carving physics (supports keyboard digital + gyroscope continuous axis)
+    const digitalDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const analogDir =
+      input.steerAxis !== undefined && Math.abs(input.steerAxis) > 0.01
+        ? Math.max(-1, Math.min(1, input.steerAxis))
+        : 0;
+    const steerDir = digitalDir !== 0 ? digitalDir : analogDir;
     const controlScale = this.skier.isAirborne ? AIR_LATERAL_CONTROL : 1;
 
     if (steerDir !== 0) {
       this.skier.vx += steerDir * LATERAL_ACCEL * controlScale * dt;
+      // Gently pull toward proportional target speed when using subtle analog tilt
+      if (digitalDir === 0 && !this.skier.isAirborne) {
+        const desiredVx = steerDir * LATERAL_MAX_SPEED;
+        this.skier.vx += (desiredVx - this.skier.vx) * Math.min(1, dt * 6.5);
+      }
     } else if (!this.skier.isAirborne) {
       const damping = Math.exp(-LATERAL_DAMPING * dt);
       this.skier.vx *= damping;

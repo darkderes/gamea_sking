@@ -7,6 +7,7 @@ import { SLOPE_ANGLE_RAD } from '../game/constants';
 import { getDailySeed } from '../game/meta';
 import { SkiSimulation } from '../game/simulation';
 import { gamepadStartPressed, pollGamepad, resetTouchInput, touchInput } from '../input/inputBus';
+import { gyroController, liveControls } from '../input/controls';
 import type { GameEvent, InputState } from '../game/types';
 import { useGameStore } from '../store/useGameStore';
 import { SkierMesh } from './SkierMesh';
@@ -26,6 +27,7 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
   const runId = useGameStore((s) => s.runId);
   const muted = useGameStore((s) => s.muted);
   const volume = useGameStore((s) => s.volume);
+  const gyroSensitivity = useGameStore((s) => s.gyroSensitivity);
 
   const simRef = useRef<SkiSimulation>(new SkiSimulation());
   const hudTimerRef = useRef(0);
@@ -48,7 +50,7 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
     jumpPressed: false,
   });
 
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const camPos = useRef(new THREE.Vector3(0, 6.2, 11.2));
   const camTarget = useRef(new THREE.Vector3(0, 0.8, -14));
 
@@ -61,6 +63,10 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
     soundEngine.setVolume(volume);
   }, [volume]);
 
+  useEffect(() => {
+    gyroController.setSensitivity(gyroSensitivity);
+  }, [gyroSensitivity]);
+
   // Reset simulation whenever a new run starts
   useEffect(() => {
     if (runId > 0) {
@@ -71,6 +77,9 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
       countdownRef.current = 0;
       inputRef.current.jumpPressed = false;
       resetTouchInput();
+      if (gyroController.isEnabled()) {
+        gyroController.recalibrate();
+      }
       soundEngine.resume();
     }
   }, [runId]);
@@ -215,11 +224,31 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
       sim.skier.forwardSpeed = 18;
       soundEngine.updateAmbience(false, 0, 0, 0, false);
 
+      // Adapt FOV & framing cleanly for narrow portrait phones (e.g. iPhone 13)
+      const aspect = size.width / Math.max(1, size.height);
+      const portraitFactor = Math.max(0, Math.min(1, (1 - aspect) / 0.55));
+      const persp = camera as THREE.PerspectiveCamera;
+      const menuFov = 60 + portraitFactor * 22;
+      if (Math.abs(persp.fov - menuFov) > 0.1) {
+        persp.fov += (menuFov - persp.fov) * Math.min(1, dt * 6);
+        persp.updateProjectionMatrix();
+      }
+
       // Scenic orbiting camera
       const targetCamX = sim.skier.x * 0.7 + Math.sin(t * 0.35) * 2.5;
-      camPos.current.lerp(new THREE.Vector3(targetCamX, 6.0, 10.6), Math.min(1, dt * 3));
+      camPos.current.lerp(
+        new THREE.Vector3(
+          targetCamX,
+          6.0 + portraitFactor * 1.4,
+          10.6 + portraitFactor * 2.4
+        ),
+        Math.min(1, dt * 3)
+      );
       camera.position.copy(camPos.current);
-      camTarget.current.lerp(new THREE.Vector3(sim.skier.x * 0.5, -1.5, -18), Math.min(1, dt * 3));
+      camTarget.current.lerp(
+        new THREE.Vector3(sim.skier.x * 0.5, -1.5, -18),
+        Math.min(1, dt * 3)
+      );
       camera.lookAt(camTarget.current);
       return;
     }
@@ -240,6 +269,9 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
       if (countdownRef.current <= 0) {
         countdownRef.current = 0;
         store.setCountdown(0);
+        if (gyroController.isEnabled()) {
+          gyroController.recalibrate();
+        }
       } else {
         store.setCountdown(Math.ceil(countdownRef.current));
       }
@@ -249,7 +281,7 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
     }
 
     if (!counting) {
-      // Merge keyboard + on-screen touch controls + gamepad
+      // Merge keyboard + on-screen touch controls + gamepad + gyroscope analog steering
       const kb = inputRef.current;
       const pad = pollGamepad();
       const merged = mergedInputRef.current;
@@ -259,6 +291,10 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
       merged.down = kb.down || touchInput.down || pad.down;
       merged.jumpHeld = kb.jumpHeld || touchInput.jumpHeld || pad.jumpHeld;
       merged.jumpPressed = kb.jumpPressed || touchInput.jumpPressed || pad.jumpPressed;
+      merged.steerAxis =
+        store.gyroEnabled && store.gyroStatus === 'active'
+          ? liveControls.gyroSteer
+          : 0;
       kb.jumpPressed = false;
       touchInput.jumpPressed = false;
 
@@ -289,10 +325,16 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
       }
     }
 
-    // Dynamic chase camera with carving bank, speed FOV & impact shake
+    // Dynamic chase camera adapted to portrait & landscape mobile screens
+    const aspect = size.width / Math.max(1, size.height);
+    const portraitFactor = Math.max(0, Math.min(1, (1 - aspect) / 0.55));
     const persp = camera as THREE.PerspectiveCamera;
     const speedRatio = Math.max(0, Math.min(1.4, (sim.skier.forwardSpeed - 22) / 30));
-    const targetFov = 58 + speedRatio * 14 + (sim.activePowerUps.turbo > 0 ? 7 : 0);
+    const targetFov =
+      58 +
+      portraitFactor * 22 +
+      speedRatio * 13 +
+      (sim.activePowerUps.turbo > 0 ? 7 : 0);
     persp.fov += (targetFov - persp.fov) * Math.min(1, dt * 5);
     persp.updateProjectionMatrix();
 
@@ -302,15 +344,15 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
 
     const desiredCamPos = new THREE.Vector3(
       sim.skier.x * 0.78 + sim.skier.carveAngle * 1.15 + shakeX,
-      5.5 + sim.skier.y * 0.58 + shakeY,
-      10.4 + speedRatio * 0.8
+      5.5 + portraitFactor * 1.45 + sim.skier.y * 0.58 + shakeY,
+      10.4 + portraitFactor * 2.5 + speedRatio * 0.8
     );
     camPos.current.lerp(desiredCamPos, Math.min(1, dt * 8));
     camera.position.copy(camPos.current);
 
     const desiredLook = new THREE.Vector3(
       sim.skier.x * 0.86 + sim.skier.carveAngle * 2.2,
-      sim.skier.y * 0.32 - 2.6,
+      sim.skier.y * 0.32 - 2.6 - portraitFactor * 0.75,
       -18
     );
     camTarget.current.lerp(desiredLook, Math.min(1, dt * 10));

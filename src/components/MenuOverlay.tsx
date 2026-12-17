@@ -7,6 +7,7 @@ import {
   getDailySeed,
   pickDailyMissions,
 } from '../game/meta';
+import { gyroController } from '../input/controls';
 import { useGameStore } from '../store/useGameStore';
 import { SettingsPanel } from './SettingsPanel';
 
@@ -33,12 +34,38 @@ export function MenuOverlay() {
   const startGame = useGameStore((s) => s.startGame);
   const buySkin = useGameStore((s) => s.buySkin);
   const selectSkin = useGameStore((s) => s.selectSkin);
+  const gyroEnabled = useGameStore((s) => s.gyroEnabled);
+  const gyroStatus = useGameStore((s) => s.gyroStatus);
+  const setGyroEnabled = useGameStore((s) => s.setGyroEnabled);
+  const setGyroStatus = useGameStore((s) => s.setGyroStatus);
   const [tab, setTab] = useState<Tab>('play');
 
   if (phase !== 'menu') return null;
 
-  const handlePlay = (mode: 'normal' | 'daily') => {
+  const gyroSupported = gyroController.isSupported();
+  const isTouch = gyroController.isTouchDevice();
+
+  const handleToggleGyro = async () => {
+    if (gyroEnabled && gyroStatus === 'active') {
+      setGyroEnabled(false);
+      return;
+    }
+    // Must be called directly inside click gesture for iOS Safari
+    const result = await gyroController.enableFromUserGesture();
+    setGyroStatus(result);
+    setGyroEnabled(result === 'active');
+  };
+
+  const handlePlay = async (mode: 'normal' | 'daily') => {
     soundEngine.resume();
+    if (gyroEnabled && gyroSupported && gyroStatus !== 'active') {
+      // Request iOS Motion & Orientation permission synchronously on this tap
+      const result = await gyroController.enableFromUserGesture();
+      setGyroStatus(result);
+      if (result !== 'active') {
+        setGyroEnabled(false);
+      }
+    }
     startGame(mode);
   };
 
@@ -101,10 +128,23 @@ export function MenuOverlay() {
                 </div>
                 <div className="control-item">
                   <span className="kbd">Táctil</span>
-                  <span className="kbd">Mando</span>
-                  <span>Botones en pantalla · stick + A / Start</span>
+                  <span className="kbd">📱 Giro</span>
+                  <span>Inclina el teléfono o usa botones en pantalla</span>
                 </div>
               </div>
+              {isTouch && gyroSupported && (
+                <button
+                  type="button"
+                  className={`gyro-pill-btn ${gyroEnabled ? 'active' : ''}`}
+                  onClick={() => void handleToggleGyro()}
+                >
+                  {gyroStatus === 'denied'
+                    ? '📱 Giroscopio bloqueado en Safari (usando botones)'
+                    : gyroEnabled
+                      ? '📱 Giroscopio: ACTIVADO (inclina para girar)'
+                      : '📱 Giroscopio: DESACTIVADO (toca para activar)'}
+                </button>
+              )}
               <div className="powerup-legend">
                 <div className="legend-chip" style={{ color: '#7dd3fc' }}>🛡 Escudo</div>
                 <div className="legend-chip" style={{ color: '#f0abfc' }}>🧲 Imán</div>
@@ -208,10 +248,10 @@ export function MenuOverlay() {
         </div>
 
         <div className="btn-row">
-          <button type="button" className="primary-btn" onClick={() => handlePlay('normal')}>
+          <button type="button" className="primary-btn" onClick={() => void handlePlay('normal')}>
             ⛷️ Comenzar Descenso
           </button>
-          <button type="button" className="secondary-btn" onClick={() => handlePlay('daily')}>
+          <button type="button" className="secondary-btn" onClick={() => void handlePlay('daily')}>
             📅 Reto Diario{dailyBest > 0 ? ` (${dailyBest.toLocaleString()})` : ''}
           </button>
         </div>
