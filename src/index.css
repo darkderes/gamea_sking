@@ -902,9 +902,9 @@ body,
 @media (orientation: portrait) and (pointer: coarse) {
   .app-root {
     position: fixed;
+    inset: auto;
     top: 0;
     left: var(--vw, 100vw);
-    inset: auto;
     width: var(--vh, 100dvh);
     height: var(--vw, 100vw);
     transform-origin: top left;
