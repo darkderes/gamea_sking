@@ -53,12 +53,22 @@ export default function App() {
       if (document.hidden) autoPause();
     };
 
+    const syncViewport = () => {
+      document.documentElement.style.setProperty('--vw', `${window.innerWidth}px`);
+      document.documentElement.style.setProperty('--vh', `${window.innerHeight}px`);
+    };
+    syncViewport();
+
     const uninstallAudioUnlock = soundEngine.installAutoUnlock();
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
     window.addEventListener('keydown', handleGlobalKeys);
     window.addEventListener('blur', autoPause);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       uninstallAudioUnlock();
+      window.removeEventListener('resize', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
       window.removeEventListener('keydown', handleGlobalKeys);
       window.removeEventListener('blur', autoPause);
       document.removeEventListener('visibilitychange', handleVisibility);

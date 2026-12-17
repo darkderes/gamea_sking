@@ -902,13 +902,13 @@ body,
 @media (orientation: portrait) and (pointer: coarse) {
   .app-root {
     position: fixed;
-    top: 50%;
-    left: 50%;
+    top: 0;
+    left: var(--vw, 100vw);
     inset: auto;
-    width: 100dvh;
-    height: 100vw;
-    transform: translate(-50%, -50%) rotate(90deg);
-    transform-origin: center center;
+    width: var(--vh, 100dvh);
+    height: var(--vw, 100vw);
+    transform-origin: top left;
+    transform: rotate(90deg);
   }
 
   .hud-layer {
@@ -938,12 +938,12 @@ body,
   .hud-bottom-hint { display: none; }
 
   .modal-card {
-    width: min(640px, 92dvh);
+    width: min(640px, calc(var(--vh, 100dvh) * 0.92));
     padding: 14px 18px;
     gap: 10px;
   }
   .menu-card {
-    max-height: calc(100vw - env(safe-area-inset-right) - env(safe-area-inset-left) - 18px);
+    max-height: calc(var(--vw, 100vw) - env(safe-area-inset-right) - env(safe-area-inset-left) - 18px);
   }
   .game-eyebrow { display: none; }
   .game-title { font-size: 26px; }
