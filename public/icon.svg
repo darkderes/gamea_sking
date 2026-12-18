@@ -1,1 +1,97 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="#0a182b"/><path d="M0 100 L48 52 L72 78 L96 40 L128 100 Z" fill="#e2efff"/><circle cx="96" cy="28" r="10" fill="#fde68a"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#0b2545"/>
+      <stop offset="48%" stop-color="#1d6fb8"/>
+      <stop offset="82%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.76" cy="0.22" r="0.34">
+      <stop offset="0%" stop-color="#fff7cc" stop-opacity="1"/>
+      <stop offset="35%" stop-color="#fde047" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="peakLeft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3b6fa0"/>
+      <stop offset="100%" stop-color="#1e3a5f"/>
+    </linearGradient>
+    <linearGradient id="peakRight" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#4e89be"/>
+      <stop offset="100%" stop-color="#244b73"/>
+    </linearGradient>
+    <linearGradient id="snowSlope" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#e4f2fe"/>
+      <stop offset="100%" stop-color="#b8daf8"/>
+    </linearGradient>
+    <linearGradient id="carveTrail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.05"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="jacket" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff4d5a"/>
+      <stop offset="100%" stop-color="#c81e2b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed alpine sky -->
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <rect width="512" height="512" fill="url(#sunGlow)"/>
+  <circle cx="388" cy="112" r="42" fill="#fff7cc"/>
+
+  <!-- Layered low-poly alpine peaks -->
+  <polygon points="-20,340 132,148 268,340" fill="url(#peakLeft)"/>
+  <polygon points="132,148 184,220 144,214 114,238 82,212" fill="#f0f9ff"/>
+
+  <polygon points="180,340 340,126 532,340" fill="url(#peakRight)"/>
+  <polygon points="340,126 410,206 364,202 332,226 286,198" fill="#ffffff"/>
+  <polygon points="340,126 364,202 410,206" fill="#cfe6fb"/>
+
+  <!-- Foreground snow slope -->
+  <path d="M-10,318 Q160,278 522,346 L522,522 L-10,522 Z" fill="url(#snowSlope)"/>
+  <path d="M-10,368 Q210,336 522,418 L522,522 L-10,522 Z" fill="#d8ecfc" opacity="0.7"/>
+
+  <!-- Slalom gate flags (blue & red) -->
+  <g transform="translate(106, 266)">
+    <rect x="0" y="0" width="7" height="66" rx="3" fill="#2563eb"/>
+    <polygon points="7,4 42,14 7,30" fill="#3b82f6"/>
+  </g>
+  <g transform="translate(404, 286)">
+    <rect x="0" y="0" width="7" height="62" rx="3" fill="#dc2626"/>
+    <polygon points="0,4 -34,14 0,28" fill="#ef4444"/>
+  </g>
+
+  <!-- Sweeping carving snow track -->
+  <path d="M74,474 C135,442 204,404 268,366 C220,418 164,458 118,488 Z" fill="url(#carveTrail)"/>
+  <path d="M214,380 Q188,366 174,344 Q202,350 228,368 Z" fill="#ffffff" opacity="0.95"/>
+
+  <!-- Stylized Low-Poly Skier Carving -->
+  <g transform="translate(262, 282) rotate(-14)">
+    <!-- Twin skis -->
+    <rect x="-86" y="72" width="164" height="14" rx="7" fill="#0ea5e9" transform="rotate(14)"/>
+    <path d="M62,92 Q78,86 84,74" fill="none" stroke="#f97316" stroke-width="11" stroke-linecap="round"/>
+    <rect x="-74" y="88" width="164" height="14" rx="7" fill="#0284c7" transform="rotate(14)"/>
+    <path d="M74,108 Q90,102 96,90" fill="none" stroke="#fb923c" stroke-width="11" stroke-linecap="round"/>
+
+    <!-- Flowing golden scarf -->
+    <path d="M-16,-24 C-56,-34 -88,-18 -114,-34 C-92,-4 -54,-6 -18,-8 Z" fill="#fbbf24"/>
+
+    <!-- Ski poles -->
+    <line x1="-18" y1="8" x2="-92" y2="52" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+    <line x1="22" y1="14" x2="-58" y2="66" stroke="#cbd5e1" stroke-width="6" stroke-linecap="round"/>
+
+    <!-- Legs (dark navy pants) -->
+    <polygon points="-24,24 14,24 28,74 -6,74" fill="#0f294a"/>
+    <polygon points="-10,24 24,24 40,78 10,78" fill="#1e3a5f"/>
+
+    <!-- Torso (vibrant alpine red jacket + white racing stripe) -->
+    <polygon points="-28,-22 26,-16 32,34 -24,30" fill="url(#jacket)"/>
+    <polygon points="-26,0 28,6 29,18 -25,12" fill="#f8fafc"/>
+
+    <!-- Helmet & reflective cyan ski goggles -->
+    <circle cx="8" cy="-46" r="24" fill="#f8fafc"/>
+    <rect x="6" y="-54" width="26" height="14" rx="6" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2.5"/>
+    <line x1="12" y1="-50" x2="24" y2="-50" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>
