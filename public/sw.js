@@ -1,5 +1,5 @@
 // Network-first for pages, cache-first for hashed assets: works offline after first visit.
-const CACHE = 'alpine-carver-v4';
+const CACHE = 'alpine-carver-v5';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {

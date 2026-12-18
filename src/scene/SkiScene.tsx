@@ -224,11 +224,12 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
       sim.skier.forwardSpeed = 18;
       soundEngine.updateAmbience(false, 0, 0, 0, false);
 
-      // Adapt FOV & framing cleanly for narrow portrait phones (e.g. iPhone 13)
+      // Adapt FOV & framing cleanly for both portrait phones and ultra-wide landscape phones (e.g. iPhone 13 844x390)
       const aspect = size.width / Math.max(1, size.height);
       const portraitFactor = Math.max(0, Math.min(1, (1 - aspect) / 0.55));
+      const wideFactor = Math.max(0, Math.min(1, (aspect - 1.75) / 0.55));
       const persp = camera as THREE.PerspectiveCamera;
-      const menuFov = 60 + portraitFactor * 22;
+      const menuFov = 58 + portraitFactor * 22 - wideFactor * 5;
       if (Math.abs(persp.fov - menuFov) > 0.1) {
         persp.fov += (menuFov - persp.fov) * Math.min(1, dt * 6);
         persp.updateProjectionMatrix();
@@ -239,14 +240,14 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
       camPos.current.lerp(
         new THREE.Vector3(
           targetCamX,
-          6.0 + portraitFactor * 1.4,
-          10.6 + portraitFactor * 2.4
+          5.8 + portraitFactor * 1.4 - wideFactor * 0.35,
+          10.4 + portraitFactor * 2.4 + wideFactor * 0.6
         ),
         Math.min(1, dt * 3)
       );
       camera.position.copy(camPos.current);
       camTarget.current.lerp(
-        new THREE.Vector3(sim.skier.x * 0.5, -1.5, -18),
+        new THREE.Vector3(sim.skier.x * 0.5, -1.3, -18),
         Math.min(1, dt * 3)
       );
       camera.lookAt(camTarget.current);
@@ -325,15 +326,17 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
       }
     }
 
-    // Dynamic chase camera adapted to portrait & landscape mobile screens
+    // Dynamic chase camera adapted to portrait & ultra-wide landscape mobile screens
     const aspect = size.width / Math.max(1, size.height);
     const portraitFactor = Math.max(0, Math.min(1, (1 - aspect) / 0.55));
+    const wideFactor = Math.max(0, Math.min(1, (aspect - 1.75) / 0.55));
     const persp = camera as THREE.PerspectiveCamera;
     const speedRatio = Math.max(0, Math.min(1.4, (sim.skier.forwardSpeed - 22) / 30));
     const targetFov =
       58 +
-      portraitFactor * 22 +
-      speedRatio * 13 +
+      portraitFactor * 22 -
+      wideFactor * 5 +
+      speedRatio * 12 +
       (sim.activePowerUps.turbo > 0 ? 7 : 0);
     persp.fov += (targetFov - persp.fov) * Math.min(1, dt * 5);
     persp.updateProjectionMatrix();
@@ -344,15 +347,15 @@ function GameWorldController({ lowQuality }: { lowQuality: boolean }) {
 
     const desiredCamPos = new THREE.Vector3(
       sim.skier.x * 0.78 + sim.skier.carveAngle * 1.15 + shakeX,
-      5.5 + portraitFactor * 1.45 + sim.skier.y * 0.58 + shakeY,
-      10.4 + portraitFactor * 2.5 + speedRatio * 0.8
+      5.5 + portraitFactor * 1.45 - wideFactor * 0.35 + sim.skier.y * 0.58 + shakeY,
+      10.4 + portraitFactor * 2.5 + wideFactor * 0.7 + speedRatio * 0.8
     );
     camPos.current.lerp(desiredCamPos, Math.min(1, dt * 8));
     camera.position.copy(camPos.current);
 
     const desiredLook = new THREE.Vector3(
       sim.skier.x * 0.86 + sim.skier.carveAngle * 2.2,
-      sim.skier.y * 0.32 - 2.6 - portraitFactor * 0.75,
+      sim.skier.y * 0.32 - 2.5 - portraitFactor * 0.75 + wideFactor * 0.45,
       -18
     );
     camTarget.current.lerp(desiredLook, Math.min(1, dt * 10));
@@ -403,7 +406,8 @@ export function SkiScene() {
       <Canvas
         shadows
         dpr={lowQuality ? 1 : [1, 2]}
-        camera={{ fov: 60, near: 0.2, far: 350, position: [0, 6, 11] }}
+        resize={{ offsetSize: true }}
+        camera={{ fov: 56, near: 0.2, far: 350, position: [0, 6, 11] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
         <PerformanceMonitor

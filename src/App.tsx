@@ -54,14 +54,18 @@ export default function App() {
     };
 
     const syncViewport = () => {
-      document.documentElement.style.setProperty('--vw', `${window.innerWidth}px`);
-      document.documentElement.style.setProperty('--vh', `${window.innerHeight}px`);
+      const vv = window.visualViewport;
+      const vw = Math.round(vv?.width ?? window.innerWidth);
+      const vh = Math.round(vv?.height ?? window.innerHeight);
+      document.documentElement.style.setProperty('--vw', `${vw}px`);
+      document.documentElement.style.setProperty('--vh', `${vh}px`);
     };
     syncViewport();
 
     const uninstallAudioUnlock = soundEngine.installAutoUnlock();
     window.addEventListener('resize', syncViewport);
     window.addEventListener('orientationchange', syncViewport);
+    window.visualViewport?.addEventListener('resize', syncViewport);
     window.addEventListener('keydown', handleGlobalKeys);
     window.addEventListener('blur', autoPause);
     document.addEventListener('visibilitychange', handleVisibility);
@@ -69,6 +73,7 @@ export default function App() {
       uninstallAudioUnlock();
       window.removeEventListener('resize', syncViewport);
       window.removeEventListener('orientationchange', syncViewport);
+      window.visualViewport?.removeEventListener('resize', syncViewport);
       window.removeEventListener('keydown', handleGlobalKeys);
       window.removeEventListener('blur', autoPause);
       document.removeEventListener('visibilitychange', handleVisibility);

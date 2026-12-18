@@ -54,7 +54,15 @@ body,
 .canvas-layer {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 1;
+}
+
+.canvas-layer canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
 }
 
 /* HUD */
@@ -732,106 +740,6 @@ body,
   }
 }
 
-/* ---------- Mobile Portrait (iPhone 13: 390x844) ---------- */
-@media (max-width: 600px) {
-  .hud-layer {
-    padding:
-      calc(8px + env(safe-area-inset-top))
-      calc(10px + env(safe-area-inset-right))
-      calc(10px + env(safe-area-inset-bottom))
-      calc(10px + env(safe-area-inset-left));
-  }
-  .hud-top {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .hud-stats {
-    min-width: 0;
-    flex: 1 1 56%;
-    padding: 8px 11px;
-    border-radius: 13px;
-    gap: 4px;
-  }
-  .hud-label { font-size: 9px; }
-  .hud-score-value { font-size: 22px; }
-  .hud-substats { gap: 6px; padding-top: 4px; }
-  .hud-metric-val { font-size: 12px; }
-  .zone-pill { font-size: 9px; padding: 3px 8px; margin-top: 2px; }
-  .hud-right {
-    min-width: 0;
-    flex: 0 1 auto;
-    gap: 6px;
-  }
-  .hud-actions { gap: 5px; }
-  .icon-btn {
-    padding: 7px 9px;
-    font-size: 11px;
-    border-radius: 10px;
-  }
-  .powerups-list { width: 132px; gap: 5px; }
-  .powerup-chip { padding: 5px 8px; border-radius: 10px; }
-  .powerup-chip-header { font-size: 10px; }
-  .hud-center {
-    order: 3;
-    flex: 1 0 100%;
-    gap: 5px;
-    margin-top: 2px;
-  }
-  .combo-badge { font-size: 14px; padding: 5px 14px; }
-  .toast-item { font-size: 11px; padding: 4px 10px; }
-
-  .modal-card {
-    width: 100%;
-    padding: 18px 15px;
-    border-radius: 20px;
-    gap: 12px;
-  }
-  .game-title { font-size: 28px; }
-  .game-subtitle { font-size: 12.5px; }
-  .menu-tabs { gap: 5px; }
-  .menu-tab { font-size: 11.5px; padding: 6px 9px; }
-  .menu-body { min-height: 150px; max-height: 44dvh; gap: 10px; }
-  .primary-btn { padding: 12px 18px; font-size: 14px; width: 100%; }
-  .secondary-btn { padding: 11px 16px; font-size: 13px; width: 100%; }
-  .btn-row { gap: 8px; }
-
-  .touch-btn { min-width: 60px; height: 60px; border-radius: 18px; font-size: 20px; }
-  .touch-small { min-width: 48px; height: 42px; font-size: 14px; }
-  .touch-jump { min-width: 82px; height: 82px; font-size: 13px; }
-}
-
-/* ---------- Mobile Landscape (iPhone 13 rotated: 844x390) ---------- */
-@media (max-height: 480px) {
-  .hud-layer {
-    padding:
-      calc(8px + env(safe-area-inset-top))
-      calc(14px + env(safe-area-inset-right))
-      calc(8px + env(safe-area-inset-bottom))
-      calc(14px + env(safe-area-inset-left));
-  }
-  .hud-stats { min-width: 175px; padding: 7px 12px; gap: 3px; }
-  .hud-score-value { font-size: 20px; }
-  .hud-metric-val { font-size: 12px; }
-  .zone-pill { display: none; }
-  .hud-right { min-width: 155px; gap: 6px; }
-  .powerups-list { width: 155px; }
-  .hud-bottom-hint { display: none; }
-
-  .modal-card {
-    width: min(640px, 92vw);
-    padding: 14px 18px;
-    gap: 10px;
-  }
-  .game-eyebrow { display: none; }
-  .game-title { font-size: 26px; }
-  .menu-body { min-height: 100px; max-height: 44dvh; }
-  .primary-btn, .secondary-btn { padding: 10px 18px; font-size: 13px; }
-
-  .touch-btn { min-width: 58px; height: 58px; }
-  .touch-small { min-width: 48px; height: 42px; }
-  .touch-jump { min-width: 78px; height: 78px; }
-}
-
 /* ---------- Menu tabs, shop, missions ---------- */
 .menu-card {
   max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
@@ -851,9 +759,11 @@ body,
 .menu-tab.active { background: rgba(56, 189, 248, 0.3); border-color: rgba(125, 211, 252, 0.8); }
 .menu-body {
   width: 100%;
-  min-height: 220px;
+  flex: 1 1 auto;
+  min-height: 180px;
   max-height: 46vh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -898,7 +808,107 @@ body,
   .countdown-number, .modal-card { animation: none; }
 }
 
-/* ---------- Force Landscape via CSS on Portrait Touch Devices (e.g. iOS PWA) ---------- */
+/* ---------- Small Desktop / Narrow Portrait (non-rotated) ---------- */
+@media (max-width: 600px) and (pointer: fine) {
+  .controls-grid { grid-template-columns: 1fr; }
+  .powerup-legend { grid-template-columns: repeat(2, 1fr); }
+  .summary-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---------- Mobile Native Landscape (e.g. iPhone 13 rotated physically: 844x390) ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud-layer {
+    padding:
+      calc(6px + env(safe-area-inset-top))
+      calc(12px + env(safe-area-inset-right))
+      calc(6px + env(safe-area-inset-bottom))
+      calc(12px + env(safe-area-inset-left));
+  }
+  .hud-top { flex-wrap: nowrap; gap: 10px; }
+  .hud-stats {
+    min-width: 0;
+    flex: 0 0 auto;
+    padding: 6px 11px;
+    border-radius: 12px;
+    gap: 2px;
+  }
+  .hud-label { font-size: 9px; letter-spacing: 0.06em; }
+  .hud-score-value { font-size: 20px; }
+  .hud-substats { gap: 8px; padding-top: 3px; }
+  .hud-metric-val { font-size: 12px; }
+  .zone-pill { display: none; }
+  .hud-center { order: 0; flex: 1 1 auto; gap: 4px; margin-top: 0; }
+  .combo-badge { font-size: 13px; padding: 4px 12px; }
+  .toast-item { font-size: 11px; padding: 3px 10px; }
+  .hud-right { min-width: 0; gap: 5px; }
+  .hud-actions { gap: 6px; }
+  .icon-btn { padding: 6px 10px; font-size: 11px; border-radius: 10px; }
+  .powerups-list { width: 144px; gap: 4px; }
+  .powerup-chip { padding: 4px 8px; border-radius: 9px; gap: 3px; }
+  .powerup-chip-header { font-size: 10px; }
+  .hud-bottom-hint { display: none; }
+
+  .overlay-backdrop {
+    padding:
+      calc(8px + env(safe-area-inset-top))
+      calc(14px + env(safe-area-inset-right))
+      calc(8px + env(safe-area-inset-bottom))
+      calc(14px + env(safe-area-inset-left));
+  }
+  .modal-card {
+    width: min(680px, 92%);
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    padding: 12px 18px;
+    border-radius: 18px;
+    gap: 8px;
+  }
+  .menu-card {
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    overflow: hidden;
+  }
+  .game-eyebrow { display: none; }
+  .game-title { font-size: 23px !important; line-height: 1.05; }
+  .game-subtitle { font-size: 11.5px; line-height: 1.35; max-width: 560px; }
+  .record-pill { padding: 4px 12px; font-size: 11.5px; }
+  .menu-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; gap: 5px; }
+  .menu-tab { font-size: 11px; padding: 5px 10px; white-space: nowrap; }
+  .menu-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    gap: 8px;
+    padding-right: 4px;
+  }
+  .controls-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .control-item { padding: 6px 9px; gap: 6px; font-size: 11px; border-radius: 10px; }
+  .kbd { padding: 2px 5px; font-size: 10px; min-width: 22px; }
+  .powerup-legend { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .legend-chip { padding: 5px 4px; font-size: 10.5px; flex-direction: row; justify-content: center; }
+  .gyro-pill-btn { padding: 7px 12px; font-size: 11.5px; }
+  .summary-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .summary-box { padding: 7px 8px; border-radius: 10px; gap: 2px; }
+  .summary-box-val { font-size: 16px; }
+  .rewards-box { padding: 7px 10px; font-size: 11.5px; }
+  .btn-row { flex-wrap: nowrap; gap: 10px; }
+  .primary-btn, .secondary-btn { padding: 9px 18px; font-size: 12.5px; width: auto; border-radius: 12px; }
+  .skin-grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 7px; }
+  .skin-card { padding: 7px; gap: 5px; font-size: 12px; }
+
+  .touch-layer {
+    padding:
+      0
+      calc(14px + env(safe-area-inset-right))
+      calc(10px + env(safe-area-inset-bottom))
+      calc(14px + env(safe-area-inset-left));
+  }
+  .touch-btn { min-width: 58px; height: 58px; border-radius: 18px; font-size: 20px; }
+  .touch-small { min-width: 46px; height: 40px; border-radius: 13px; font-size: 14px; }
+  .touch-jump { min-width: 78px; height: 78px; font-size: 13px; }
+  .gyro-meter { width: 134px; height: 14px; }
+  .touch-pill-btn { padding: 6px 10px; font-size: 11px; }
+}
+
+/* ---------- Force Landscape via CSS on Portrait Touch Devices (e.g. iPhone 13 default / PWA) ---------- */
 @media (orientation: portrait) and (pointer: coarse) {
   .app-root {
     position: fixed;
@@ -911,46 +921,95 @@ body,
     transform: rotate(90deg);
   }
 
+  /* Safe-area mapping after +90deg clockwise rotation:
+     top -> screen right | right -> screen bottom (home bar) | bottom -> screen left | left -> screen top (notch) */
   .hud-layer {
+    padding:
+      calc(6px + env(safe-area-inset-right))
+      calc(12px + env(safe-area-inset-bottom))
+      calc(6px + env(safe-area-inset-left))
+      calc(12px + env(safe-area-inset-top));
+  }
+  .hud-top { flex-wrap: nowrap; gap: 10px; }
+  .hud-stats {
+    min-width: 0;
+    flex: 0 0 auto;
+    padding: 6px 11px;
+    border-radius: 12px;
+    gap: 2px;
+  }
+  .hud-label { font-size: 9px; letter-spacing: 0.06em; }
+  .hud-score-value { font-size: 20px; }
+  .hud-substats { gap: 8px; padding-top: 3px; }
+  .hud-metric-val { font-size: 12px; }
+  .zone-pill { display: none; }
+  .hud-center { order: 0; flex: 1 1 auto; gap: 4px; margin-top: 0; }
+  .combo-badge { font-size: 13px; padding: 4px 12px; }
+  .toast-item { font-size: 11px; padding: 3px 10px; }
+  .hud-right { min-width: 0; gap: 5px; }
+  .hud-actions { gap: 6px; }
+  .icon-btn { padding: 6px 10px; font-size: 11px; border-radius: 10px; }
+  .powerups-list { width: 144px; gap: 4px; }
+  .powerup-chip { padding: 4px 8px; border-radius: 9px; gap: 3px; }
+  .powerup-chip-header { font-size: 10px; }
+  .hud-bottom-hint { display: none; }
+
+  .overlay-backdrop {
     padding:
       calc(8px + env(safe-area-inset-right))
       calc(14px + env(safe-area-inset-bottom))
       calc(8px + env(safe-area-inset-left))
       calc(14px + env(safe-area-inset-top));
   }
+  .modal-card {
+    width: min(680px, calc(var(--vh, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px));
+    max-height: calc(var(--vw, 100vw) - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
+    padding: 12px 18px;
+    border-radius: 18px;
+    gap: 8px;
+  }
+  .menu-card {
+    max-height: calc(var(--vw, 100vw) - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
+    overflow: hidden;
+  }
+  .game-eyebrow { display: none; }
+  .game-title { font-size: 23px !important; line-height: 1.05; }
+  .game-subtitle { font-size: 11.5px; line-height: 1.35; max-width: 560px; }
+  .record-pill { padding: 4px 12px; font-size: 11.5px; }
+  .menu-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; gap: 5px; }
+  .menu-tab { font-size: 11px; padding: 5px 10px; white-space: nowrap; }
+  .menu-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    gap: 8px;
+    padding-right: 4px;
+  }
+  .controls-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .control-item { padding: 6px 9px; gap: 6px; font-size: 11px; border-radius: 10px; }
+  .kbd { padding: 2px 5px; font-size: 10px; min-width: 22px; }
+  .powerup-legend { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .legend-chip { padding: 5px 4px; font-size: 10.5px; flex-direction: row; justify-content: center; }
+  .gyro-pill-btn { padding: 7px 12px; font-size: 11.5px; }
+  .summary-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .summary-box { padding: 7px 8px; border-radius: 10px; gap: 2px; }
+  .summary-box-val { font-size: 16px; }
+  .rewards-box { padding: 7px 10px; font-size: 11.5px; }
+  .btn-row { flex-wrap: nowrap; gap: 10px; }
+  .primary-btn, .secondary-btn { padding: 9px 18px; font-size: 12.5px; width: auto; border-radius: 12px; }
+  .skin-grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 7px; }
+  .skin-card { padding: 7px; gap: 5px; font-size: 12px; }
 
   .touch-layer {
     padding:
-      calc(10px + env(safe-area-inset-right))
+      0
       calc(14px + env(safe-area-inset-bottom))
       calc(10px + env(safe-area-inset-left))
       calc(14px + env(safe-area-inset-top));
   }
-
-  .hud-top { flex-wrap: nowrap; }
-  .hud-stats { min-width: 175px; flex: 0 0 auto; padding: 7px 12px; gap: 3px; }
-  .hud-score-value { font-size: 20px; }
-  .hud-metric-val { font-size: 12px; }
-  .zone-pill { display: none; }
-  .hud-center { order: 0; flex: 1 1 auto; margin-top: 0; }
-  .hud-right { min-width: 155px; gap: 6px; }
-  .powerups-list { width: 155px; }
-  .hud-bottom-hint { display: none; }
-
-  .modal-card {
-    width: min(640px, calc(var(--vh, 100dvh) * 0.92));
-    padding: 14px 18px;
-    gap: 10px;
-  }
-  .menu-card {
-    max-height: calc(var(--vw, 100vw) - env(safe-area-inset-right) - env(safe-area-inset-left) - 18px);
-  }
-  .game-eyebrow { display: none; }
-  .game-title { font-size: 26px; }
-  .menu-body { min-height: 96px; max-height: 42vw; }
-  .primary-btn, .secondary-btn { padding: 10px 18px; font-size: 13px; width: auto; }
-
-  .touch-btn { min-width: 58px; height: 58px; }
-  .touch-small { min-width: 48px; height: 42px; }
-  .touch-jump { min-width: 78px; height: 78px; }
+  .touch-btn { min-width: 58px; height: 58px; border-radius: 18px; font-size: 20px; }
+  .touch-small { min-width: 46px; height: 40px; border-radius: 13px; font-size: 14px; }
+  .touch-jump { min-width: 78px; height: 78px; font-size: 13px; }
+  .gyro-meter { width: 134px; height: 14px; }
+  .touch-pill-btn { padding: 6px 10px; font-size: 11px; }
 }
